@@ -155,7 +155,12 @@ service cloud.firestore {
     }
 
     match /friendRequests/{requestId} {
-      allow read: if request.auth != null && (
+      allow get: if request.auth != null && (
+        resource == null ||
+        resource.data.fromUid == request.auth.uid ||
+        resource.data.toUid == request.auth.uid
+      );
+      allow list: if request.auth != null && (
         resource.data.fromUid == request.auth.uid ||
         resource.data.toUid == request.auth.uid
       );
