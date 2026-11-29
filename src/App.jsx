@@ -7,6 +7,7 @@ import GrassGround from "./frontend/GrassGround";
 import FriendsPanel from './frontend/FriendsPanel';
 import "./frontend/RegisterPage.css";
 import { auth } from "./firebase";
+import { getChatSessionStart } from "./services/chatService";
 import {
   registerPlayer,
   loginPlayer,
@@ -41,10 +42,10 @@ export default function App() {
       const uid = authSession.user?.uid ?? null;
 
       //ignore outdated profile request that finished after logging out
-      if (!active || (auth.currentUser?.uid ?? null) !== uid) return;
+      if (!active || auth.currentUser !== authSession.user) return;
 
       const request = ++latestRequest;
-      setSession(authSession);
+      setSession({ ...authSession, chatStartedAt: getChatSessionStart(uid) });
       setPenguin(null);
       resetWallet();
       setPenguinError("");
@@ -98,6 +99,7 @@ export default function App() {
   async function handleLogout() {
     try {
       await logoutPlayer();
+      getChatSessionStart(null);
 
       setSession({ user: null, profile: null });
       setPenguin(null);
@@ -250,7 +252,11 @@ export default function App() {
     if (screen === "map") {
       return (
         <main className="cg-game-view">
-          <PhaserGame key={session.user.uid} uid={session.user.uid}>
+          <PhaserGame
+            key={session.user.uid}
+            uid={session.user.uid}
+            signedInAt={session.chatStartedAt}
+          >
             <div className="cg-game-account">
               <span>
                 Playing as{" "}

@@ -8,7 +8,7 @@ import {
     subscribeToChatRoom,
 } from "../services/chatService";
 
-export default function RoomChat({ roomId, uid, onFocus }) {
+export default function RoomChat({ roomId, uid, signedInAt, onFocus }) {
     const [attempt, setAttempt] = useState(0);
 
     return (
@@ -16,13 +16,14 @@ export default function RoomChat({ roomId, uid, onFocus }) {
             key={attempt}
             roomId={roomId}
             uid={uid}
+            signedInAt={signedInAt}
             onFocus={onFocus}
             onRetry={() => setAttempt((current) => current + 1)}
         />
     );
 }
 
-function ChatPanel({ roomId, uid, onFocus, onRetry }) {
+function ChatPanel({ roomId, uid, signedInAt, onFocus, onRetry }) {
     const [messages, setMessages] = useState(null);
     const [roomError, setRoomError] = useState("");
     const [sendError, setSendError] = useState("");
@@ -56,6 +57,11 @@ function ChatPanel({ roomId, uid, onFocus, onRetry }) {
         });
 
         async function connect() {
+            if (!Number.isFinite(signedInAt)) {
+                failRoom("Couldn't verify your sign-in time. Log out and back in to use chat.");
+                return;
+            }
+
             try {
                 await joinChatRoom(roomId, uid, signal);
                 if (!isCurrent()) return;
@@ -72,6 +78,7 @@ function ChatPanel({ roomId, uid, onFocus, onRetry }) {
                     setRoomError("");
                     stopMessages ??= subscribeToChatMessages(
                         roomId,
+                        signedInAt,
                         (nextMessages) => {
                             if (isCurrent()) setMessages(nextMessages);
                         },
@@ -95,7 +102,7 @@ function ChatPanel({ roomId, uid, onFocus, onRetry }) {
             stopRoom?.();
             stopMessages?.();
         };
-    }, [roomId, uid]);
+    }, [roomId, uid, signedInAt]);
 
     useLayoutEffect(() => {
         const list = history.current;

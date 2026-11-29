@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import RoomChat from "../frontend/RoomChat";
 import StartGame from "./main";
 
-export default function PhaserGame({ uid, children }) {
+export default function PhaserGame({ uid, signedInAt, children }) {
   const containerRef = useRef(null);
   const gameRef = useRef(null);
   const [roomId, setRoomId] = useState(null);
@@ -33,7 +33,13 @@ export default function PhaserGame({ uid, children }) {
       <aside className="cg-game-sidebar" aria-label="Player and chat">
         {children}
         {roomId && (
-          <RoomChat key={roomId} roomId={roomId} uid={uid} onFocus={resetGameKeys} />
+          <RoomChat
+            key={roomId}
+            roomId={roomId}
+            uid={uid}
+            signedInAt={signedInAt}
+            onFocus={resetGameKeys}
+          />
         )}
       </aside>
     </>
