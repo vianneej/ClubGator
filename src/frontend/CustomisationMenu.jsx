@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import gatorSrc from "../assets/gator.png";
 import skySrc from "../assets/sky_background.png";
+import coinSrc from "../assets/minigame/GoldCoin.png";
+import { ACCESSORY_PLACEMENT } from "../data/accessoryPlacement";
 import {
   BODY_COLORS,
   CATALOG,
@@ -11,8 +13,20 @@ import {
   getItem,
 } from "../data/appearanceCatalog";
 import { recolorGatorSrc } from "../utils/recolorGator";
+import {
+  getWallet,
+  isItemOwned,
+  purchaseItem,
+  subscribeWallet,
+} from "../services/walletService";
 import GrassGround from "./GrassGround";
 import "./CustomisationMenu.css";
+
+function placementStyle(categoryId, itemId) {
+  const p = ACCESSORY_PLACEMENT[categoryId]?.[itemId];
+  if (!p) return undefined;
+  return { left: `${p.left}%`, top: `${p.top}%`, width: `${p.width}%` };
+}
 
 export default function CustomisationMenu({
   username,
@@ -29,10 +43,15 @@ export default function CustomisationMenu({
   const [categoryId, setCategoryId] = useState("hat");
   const [page, setPage] = useState(0);
   const [previewSrc, setPreviewSrc] = useState(gatorSrc);
+  const [wallet, setWallet] = useState(getWallet);
+  const [pendingBuy, setPendingBuy] = useState(null);
+  const [buying, setBuying] = useState(false);
+  const [buyError, setBuyError] = useState("");
   const category = CATEGORIES.find((c) => c.id === categoryId) ?? CATEGORIES[0];
   const items = CATALOG[categoryId] ?? [];
   const pageCount = Math.max(1, Math.ceil(items.length / ITEMS_PER_PAGE));
-  
+
+  useEffect(() => subscribeWallet(setWallet), []);
 
   const pageItems = useMemo(() => {
     const slice = items.slice(
@@ -62,14 +81,42 @@ export default function CustomisationMenu({
   function selectCategory(id) {
     setCategoryId(id);
     setPage(0);
+    setPendingBuy(null);
+    setBuyError("");
   }
 
   function selectItem(item) {
     if (!item) return;
+    if (!isItemOwned(categoryId, item)) {
+      setBuyError("");
+      setPendingBuy({ categoryId, item });
+      return;
+    }
+    setPendingBuy(null);
     setAppearance((prev) => ({
       ...prev,
       [categoryId]: item.id,
     }));
+  }
+
+  async function confirmPurchase() {
+    if (!pendingBuy || buying) return;
+    const { categoryId: buyCategory, item } = pendingBuy;
+    setBuying(true);
+    setBuyError("");
+    try {
+      await purchaseItem(buyCategory, item);
+      setAppearance((prev) => ({ ...prev, [buyCategory]: item.id }));
+      setPendingBuy(null);
+    } catch (err) {
+      setBuyError(
+        err?.code === "insufficient-coins"
+          ? "Not enough coins yet. Play games to earn more!"
+          : "Couldn't unlock that item. Please try again."
+      );
+    } finally {
+      setBuying(false);
+    }
   }
 
   function selectColor(colorId) {
@@ -134,15 +181,16 @@ export default function CustomisationMenu({
                 }
 
                 const selected = appearance[categoryId] === item.id;
+                const owned = isItemOwned(categoryId, item);
                 return (
                   <button
                     key={item.id || `none-${categoryId}`}
                     type="button"
                     role="option"
                     aria-selected={selected}
-                    className={`cm-slot${selected ? " is-selected" : ""}`}
+                    className={`cm-slot${selected ? " is-selected" : ""}${owned ? "" : " is-locked"}`}
                     onClick={() => selectItem(item)}
-                    title={item.label}
+                    title={owned ? item.label : `${item.label} - ${item.price} coins`}
                   >
                     {item.image ? (
                       <img
@@ -159,6 +207,12 @@ export default function CustomisationMenu({
                       />
                     )}
                     <span className="cm-slot-label">{item.label}</span>
+                    {!owned && (
+                      <span className="cm-slot-price">
+                        <img className="cm-coin-img" src={coinSrc} alt="" aria-hidden="true" />
+                        {item.price}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -191,6 +245,45 @@ export default function CustomisationMenu({
         </section>
 
         <section className="cm-preview" aria-label="Character preview">
+          <div className="cm-coins" aria-label={`${wallet.coins} coins`}>
+            <img className="cm-coin-img" src={coinSrc} alt="" aria-hidden="true" />
+            <strong>{wallet.coins}</strong> coins
+          </div>
+
+          {pendingBuy && (
+            <div className="cm-buy" role="dialog" aria-label="Unlock item">
+              <p>
+                Unlock <strong>{pendingBuy.item.label}</strong> for{" "}
+                <strong>{pendingBuy.item.price}</strong> coins?
+              </p>
+              {wallet.coins < pendingBuy.item.price && (
+                <p className="cm-buy-short">
+                  You need {pendingBuy.item.price - wallet.coins} more coins.
+                  Win some in the Reitz Union arcade!
+                </p>
+              )}
+              {buyError && <p className="cm-buy-short">{buyError}</p>}
+              <div className="cm-buy-actions">
+                <button
+                  type="button"
+                  className="cm-buy-yes"
+                  disabled={buying || wallet.coins < pendingBuy.item.price}
+                  onClick={confirmPurchase}
+                >
+                  {buying ? "Unlocking..." : "Unlock"}
+                </button>
+                <button
+                  type="button"
+                  className="cm-buy-no"
+                  disabled={buying}
+                  onClick={() => setPendingBuy(null)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="cm-gator-wrap">
             <img
               className="cm-gator"
@@ -209,7 +302,8 @@ export default function CustomisationMenu({
             )}
             {appearance.glasses && (
               <img
-                className={`cm-accessory cm-accessory-glasses ${appearance.glasses === 'mono' ? 'is-monocle' : ''}`}
+                className="cm-accessory cm-accessory-glasses"
+                style={placementStyle("glasses", appearance.glasses)}
                 src={getItem("glasses", appearance.glasses)?.image}
                 alt="Glasses"
                 draggable={false}
@@ -218,6 +312,7 @@ export default function CustomisationMenu({
             {appearance.outfit && (
               <img
                 className="cm-accessory cm-accessory-outfit"
+                style={placementStyle("outfit", appearance.outfit)}
                 src={getItem("outfit", appearance.outfit)?.image}
                 alt="Outfit"
                 draggable={false}

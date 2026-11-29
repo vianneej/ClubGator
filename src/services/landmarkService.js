@@ -46,7 +46,8 @@ export async function getLandmarkById(id) {
             interactables: [
                 { id: 'food_court', label: 'Food Court', x: 155, y: 550, type: 'door', message: 'Grab a bite between classes at the Reitz Union Food Court, from Starbucks and Panda Express to local favorites.' },
                 { id: 'elevator', label: 'Elevator', x: 512, y: 315, type: 'info', message: 'Take the Gator-blue glass elevator down to the ground floor to bowl and play billiards at the Reitz Union Game Room!' },
-                { id: 'info_desk', label: 'Information Desk', x: 895, y: 550, type: 'info', message: 'Stop by the Information Desk for campus maps, event schedules, and everything happening around UF today.' }
+                { id: 'info_desk', label: 'Information Desk', x: 895, y: 550, type: 'info', message: 'Stop by the Information Desk for campus maps, event schedules, and everything happening around UF today.' },
+                { id: 'arcade', label: 'Game Room Arcade', x: 310, y: 640, type: 'minigame', game: 'SnackCatch', art: 'mg-arcademachine', artHeight: 210, message: 'Play Gator Snack Catch!' }
             ]
         },
         'football-stadium': {
@@ -63,7 +64,8 @@ export async function getLandmarkById(id) {
             background: 'sports-arena',
             interactables: [
                 { id: 'banners', label: 'Title Banners', x: 165, y: 145, type: 'info', message: 'Florida Gators Volleyball Team: 2026 SEC Champions!' },
-                { id: 'court', label: 'Arena Court', x: 520, y: 535, type: 'info', message: 'Home to Florida Gators basketball, volleyball, and gymnastics.' }
+                { id: 'court', label: 'Arena Court', x: 520, y: 535, type: 'info', message: 'Home to Florida Gators basketball, volleyball, and gymnastics.' },
+                { id: 'hoops', label: 'Hoop Challenge', x: 430, y: 650, type: 'minigame', game: 'HoopShot', art: 'mg-basketballrack', artHeight: 120, message: 'Shoot some hoops in Hoop Shot!' }
             ]
         },
         'library-west': {
@@ -71,7 +73,8 @@ export async function getLandmarkById(id) {
             background: 'library-west',
             interactables: [
                 { id: 'entrance', label: 'Main Entrance', x: 523, y: 670, type: 'door', message: 'Library West: quiet floors upstairs, group study downstairs.' },
-                { id: 'starbucks', label: 'Starbucks Counter', x: 668, y: 670, type: 'info', message: 'Grab an iced coffee before pulling an all-nighter.' }
+                { id: 'starbucks', label: 'Starbucks Counter', x: 668, y: 670, type: 'info', message: 'Grab an iced coffee before pulling an all-nighter.' },
+                { id: 'newsstand', label: 'Gator Gazette', x: 200, y: 678, type: 'minigame', game: 'GatorGazette', art: 'mg-newsstand', artHeight: 115, message: 'Read the headlines in Gator Gazette!' }
             ]
         },
         'marston-library': {

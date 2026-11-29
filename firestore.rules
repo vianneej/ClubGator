@@ -45,12 +45,29 @@ service cloud.firestore {
         && request.resource.data.schemaVersion is int
         && request.resource.data.schemaVersion == 1;
 
+      function validWallet() {
+        return (
+            !('coins' in request.resource.data)
+            || (request.resource.data.coins is int
+                && request.resource.data.coins >= 0
+                && request.resource.data.coins <= 1000000
+                && request.resource.data.coins
+                  - (('coins' in resource.data) ? resource.data.coins : 0) <= 500)
+          )
+          && (
+            !('unlocked' in request.resource.data)
+            || (request.resource.data.unlocked is list
+                && request.resource.data.unlocked.size() <= 100)
+          );
+      }
+
       allow update: if signedIn()
         && request.auth.uid == uid
         && resource.data.ownerId == uid
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['appearance'])
-        && validAppearance();
+          .hasOnly(['appearance', 'coins', 'unlocked'])
+        && validAppearance()
+        && validWallet();
     }
 
 

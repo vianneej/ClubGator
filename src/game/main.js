@@ -6,6 +6,9 @@ import { Preloader } from './scenes/Preloader';
 import { LoadingScene } from './scenes/LoadingScene';
 import { LocationScene } from './scenes/LocationScene';
 import { CustomizationScene } from './scenes/CustomizationScene';
+import { SnackCatch } from './scenes/SnackCatch';
+import { HoopShot } from './scenes/HoopShot';
+import { GatorGazette } from './scenes/GatorGazette';
 import { AUTO, Game, Scale } from 'phaser';
 
 const config = {
@@ -26,6 +29,9 @@ const config = {
         MainGame,
         LocationScene,
         CustomizationScene,
+        SnackCatch,
+        HoopShot,
+        GatorGazette,
         GameOver
     ]
 };

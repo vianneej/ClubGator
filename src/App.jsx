@@ -20,6 +20,7 @@ import {
   hasSavedLook,
   normalizeAppearance,
 } from "./services/penguinService";
+import { initWallet, resetWallet } from "./services/walletService";
 
 export default function App() {
   const [page, setPage] = useState("login");
@@ -45,6 +46,7 @@ export default function App() {
       const request = ++latestRequest;
       setSession(authSession);
       setPenguin(null);
+      resetWallet();
       setPenguinError("");
       setScreen("welcome");
 
@@ -63,6 +65,7 @@ export default function App() {
           auth.currentUser?.uid === uid
         ) {
           setPenguin(savedPenguin);
+          initWallet(uid, savedPenguin);
         }
       } catch {
         if (
@@ -139,6 +142,7 @@ export default function App() {
     } else {
       const saved = await createPenguin(normalizeAppearance(appearance));
       setPenguin(saved);
+      initWallet(session.user.uid, saved);
     }
       setScreen("map");
     } catch {

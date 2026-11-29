@@ -2,6 +2,7 @@ import { Scene } from 'phaser';
 import { getLandmarks } from "../../services/landmarkService";
 import { campusLandmarks } from "../../data/landmarks";
 import { createPixelButton, playTransitionIn, playTransitionOut } from '../utils/pixelUi';
+import { createCoinHud } from '../utils/coinHud';
 
 export class Game extends Scene
 {
@@ -37,6 +38,7 @@ export class Game extends Scene
         this.game.events.emit('chat-room-change', 'campus');
         this.createCampusBackdrop();
         this.createMapButton();
+        createCoinHud(this, this.scale.width - 100, 40, 20);
         playTransitionIn(this);
 
         this.createGator();

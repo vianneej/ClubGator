@@ -1,6 +1,7 @@
 import { Scene } from 'phaser';
 import { getLandmarkById } from '../../services/landmarkService';
 import { createPixelButton, playTransitionIn, playTransitionOut } from '../utils/pixelUi';
+import { createCoinHud } from '../utils/coinHud';
 
 export class LocationScene extends Scene {
     constructor() {
@@ -75,6 +76,8 @@ export class LocationScene extends Scene {
             }
         });
 
+        createCoinHud(this, width - 100, 46, 10);
+
         // 3. Dialogue / Info Popup Box at bottom
         this.dialogueBox = this.add.text(width / 2, height - 70, 'Click any interactable object to inspect it!', {
             fontFamily: 'Pixelify Sans, sans-serif',
@@ -89,6 +92,11 @@ export class LocationScene extends Scene {
         // 4. Render Interactables
         const interactables = landmarkData?.interactables || [];
         interactables.forEach((item) => {
+            if (item.type === 'minigame') {
+                this.createMinigameItem(item);
+                return;
+            }
+
             // Invisible clickable hotspot so the background artwork shows cleanly
             const itemBox = this.add.rectangle(item.x, item.y, 90, 90, 0xffffff, 0.001)
                 .setInteractive({ useHandCursor: true })
@@ -119,6 +127,56 @@ export class LocationScene extends Scene {
             itemBox.on('pointerdown', () => {
                 this.dialogueBox.setText(`${item.message || 'Nothing special here.'}`);
                 this.dialogueBox.setStyle({ color: '#fde047' });
+            });
+        });
+    }
+
+    createMinigameItem(item) {
+        const hasArt = Boolean(item.art) && this.textures.exists(item.art);
+        const artHeight = item.artHeight || 140;
+        let box;
+
+        if (hasArt) {
+            box = this.add.image(item.x, item.y + artHeight / 2, item.art)
+                .setOrigin(0.5, 1)
+                .setDepth(5);
+            box.setScale(artHeight / box.height);
+        } else {
+            box = this.add.rectangle(item.x, item.y, 84, 84, 0x0021a5)
+                .setStrokeStyle(4, 0xf37021)
+                .setDepth(5);
+            this.add.text(item.x, item.y, 'PLAY', {
+                fontFamily: '"Press Start 2P", "Pixelify Sans", monospace',
+                fontSize: '14px',
+                color: '#ffffff'
+            }).setOrigin(0.5).setDepth(6);
+        }
+        box.setInteractive({ useHandCursor: true });
+
+        const labelY = hasArt ? box.y - box.displayHeight - 14 : item.y - 56;
+        this.add.text(item.x, labelY, item.label, {
+            fontFamily: 'Pixelify Sans, sans-serif',
+            fontSize: '16px',
+            color: '#ffffff',
+            backgroundColor: '#f37021',
+            padding: { x: 8, y: 4 }
+        }).setOrigin(0.5).setDepth(5);
+
+        box.on('pointerover', () => {
+            this.dialogueBox.setText(item.message);
+            this.dialogueBox.setStyle({ color: '#fb923c' });
+            if (hasArt) box.setTint(0xffe9c7);
+            else box.setFillStyle(0x1238cc);
+        });
+
+        box.on('pointerout', () => {
+            if (hasArt) box.clearTint();
+            else box.setFillStyle(0x0021a5);
+        });
+
+        box.on('pointerdown', () => {
+            playTransitionOut(this, () => {
+                this.scene.start(item.game);
             });
         });
     }

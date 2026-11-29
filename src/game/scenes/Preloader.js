@@ -24,6 +24,13 @@ import CrownImg from '../../assets/Crown.png';
 import MonocleImg from '../../assets/Monocle.png';
 import BowImg from '../../assets/Bow.png';
 
+// Minigame art is optional: any PNG dropped in src/assets/minigame loads as "mg-<lowercase filename>".
+const minigameImages = import.meta.glob('../../assets/minigame/*.png', {
+    eager: true,
+    query: '?url',
+    import: 'default'
+});
+
 export class Preloader extends Scene
 {
     constructor ()
@@ -77,6 +84,11 @@ export class Preloader extends Scene
         this.load.image('Crown', CrownImg);
         this.load.image('Monocle', MonocleImg);
         this.load.image('Bow', BowImg);
+
+        Object.entries(minigameImages).forEach(([path, url]) => {
+            const name = path.split('/').pop().replace(/\.png$/i, '').toLowerCase();
+            this.load.image(`mg-${name}`, url);
+        });
     }
 
     create ()
