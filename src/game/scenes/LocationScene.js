@@ -89,8 +89,8 @@ export class LocationScene extends Scene {
         // 4. Render Interactables
         const interactables = landmarkData?.interactables || [];
         interactables.forEach((item) => {
-            // Interactive pedestal
-            const itemBox = this.add.rectangle(item.x, item.y, 74, 74, 0xf37021)
+            // Invisible clickable hotspot so the background artwork shows cleanly
+            const itemBox = this.add.rectangle(item.x, item.y, 90, 90, 0xffffff, 0.001)
                 .setInteractive({ useHandCursor: true })
                 .setDepth(5);
 
@@ -102,15 +102,17 @@ export class LocationScene extends Scene {
                 padding: { x: 8, y: 4 }
             }).setOrigin(0.5).setDepth(5);
 
-            // Hover effects
+            // Hover effects: highlight label + show subtle outline around clickable area
             itemBox.on('pointerover', () => {
-                itemBox.setFillStyle(0xffa050);
+                itemBox.setStrokeStyle(2, 0xfde047);
+                label.setStyle({ color: '#fde047' });
                 this.dialogueBox.setText(`Inspect: ${item.label}`);
                 this.dialogueBox.setStyle({ color: '#38bdf8' });
             });
 
             itemBox.on('pointerout', () => {
-                itemBox.setFillStyle(0xf37021);
+                itemBox.setStrokeStyle(0);
+                label.setStyle({ color: '#ffffff' });
             });
 
             // Click: Print message into dialogue box instead of alert()
