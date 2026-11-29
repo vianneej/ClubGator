@@ -9,10 +9,36 @@ import {
     query,
     serverTimestamp,
     setDoc,
+    Timestamp,
+    where,
 } from "firebase/firestore";
 import { auth, db } from "../firebase";
 
 export const MAX_CHAT_LENGTH = 300;
+
+const CHAT_SESSION_KEY = "clubgator.chatSession";
+
+export function getChatSessionStart(uid) {
+    const now = Date.now();
+
+    try {
+        if (!uid) {
+            sessionStorage.removeItem(CHAT_SESSION_KEY);
+            return null;
+        }
+
+        const previous = JSON.parse(sessionStorage.getItem(CHAT_SESSION_KEY));
+        if (previous?.uid === uid && Number.isFinite(previous.startedAt)) {
+            return previous.startedAt;
+        }
+
+        sessionStorage.setItem(CHAT_SESSION_KEY, JSON.stringify({ uid, startedAt: now }));
+    } catch {
+        // Keep chat usable when browser storage is unavailable.
+    }
+
+    return uid ? now : null;
+}
 
 async function requirePlayer(expectedUid) {
     await auth.authStateReady();
@@ -77,11 +103,12 @@ export async function sendChatMessage(roomId, text, expectedUid, signal) {
     );
 }
 
-export function subscribeToChatMessages(roomId, onMessages, onError) {
+export function subscribeToChatMessages(roomId, signedInAt, onMessages, onError) {
     checkRoomId(roomId);
 
     const messagesQuery = query(
         collection(db, "chatRooms", roomId, "messages"),
+        where("createdAt", ">=", Timestamp.fromMillis(signedInAt)),
         orderBy("createdAt", "desc"),
         limit(50)
     );
