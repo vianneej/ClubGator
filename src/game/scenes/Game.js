@@ -1,5 +1,6 @@
 import { Scene } from 'phaser';
 import { getLandmarks } from "../../services/landmarkService";
+import { campusLandmarks } from "../../data/landmarks";
 import { createPixelButton, playTransitionIn, playTransitionOut } from '../utils/pixelUi';
 
 export class Game extends Scene
@@ -40,7 +41,8 @@ export class Game extends Scene
 
         this.createGator();
 
-        const infoText = this.add.text(512, 720, 'Click any UF landmark to explore campus in detail!', {
+const defaultInfoText = 'Click any UF landmark to explore campus in detail!';
+        const infoText = this.add.text(512, 720, defaultInfoText, {
             fontFamily: 'Arial',
             fontSize: 16,
             color: '#cbd5e1',
@@ -48,14 +50,19 @@ export class Game extends Scene
             padding: { x: 12, y: 6 }
         }).setOrigin(0.5).setDepth(10);
 
+        const localCoordsById = Object.fromEntries(
+            campusLandmarks.map((item) => [item.id, { x: item.x, y: item.y }])
+        );
+
         try {
             const landmarks = await getLandmarks();
             landmarks.forEach((place) => {
-                const marker = this.add.circle(place.x, place.y, 14, 0xf97316);
+                const pos = localCoordsById[place.id] || { x: place.x, y: place.y };
+                const marker = this.add.circle(pos.x, pos.y, 14, 0xf97316);
                 marker.setStrokeStyle(3, 0xffffff);
                 marker.setInteractive({ useHandCursor: true });
                 marker.setDepth(5);
-                this.add.text(place.x, place.y + 18, place.name, {
+                this.add.text(pos.x, pos.y + 18, place.name, {
                     fontFamily: 'Arial',
                     fontSize: 12,
                     color: '#ffffff',
@@ -73,9 +80,13 @@ export class Game extends Scene
                 marker.on('pointerout', () => {
                     marker.setScale(1.0);
                     marker.setFillStyle(0xf97316);
+                    infoText.setText(defaultInfoText);
+                    infoText.setStyle({ color: '#cbd5e1' });
                 });
 
                 marker.on('pointerdown', () => {
+                    infoText.setText(defaultInfoText);
+                    infoText.setStyle({ color: '#cbd5e1' });
                     playTransitionOut(this, () => {
                         this.scene.start('LoadingScene', {
                             targetScene: 'LocationScene',

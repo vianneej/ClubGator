@@ -44,9 +44,16 @@ export async function sendFriendRequest(fromUser, toUser) {
   const requestId = `${fromUser.uid}_${toUser.uid}`;
   const requestRef = doc(db, 'friendRequests', requestId);
 
-  const existing = await getDoc(requestRef);
-  if (existing.exists() && existing.data().status === 'pending') {
-    throw new Error('Friend request already sent.');
+  try {
+    const existing = await getDoc(requestRef);
+    if (existing.exists() && existing.data().status === 'pending') {
+      throw new Error('Friend request already sent.');
+    }
+  } catch (err) {
+    // Re-throw our explicit duplicate error; ignore read miss if doc doesn't exist yet
+    if (err.message === 'Friend request already sent.') {
+      throw err;
+    }
   }
 
   await setDoc(requestRef, {
