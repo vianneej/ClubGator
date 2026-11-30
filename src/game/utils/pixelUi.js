@@ -1,5 +1,12 @@
 const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
+// Keeps an object (and anything inside a container) fixed on screen while the camera scrolls.
+export function pinToScreen(object) {
+    object.setScrollFactor(0);
+    if (object.list) object.list.forEach(pinToScreen);
+    return object;
+}
+
 const BUTTON_PALETTES = {
     blue: {
         border: 0x091338,
@@ -236,6 +243,7 @@ export function playTransitionOut(scene, onComplete) {
                 color
             )
                 .setDepth(999)
+                .setScrollFactor(0)
                 .setScale(0)
                 .setAlpha(0.95);
 
@@ -277,6 +285,7 @@ export function playTransitionIn(scene) {
                 color
             )
                 .setDepth(999)
+                .setScrollFactor(0)
                 .setScale(1);
 
             const delay = (r + c) * 14;

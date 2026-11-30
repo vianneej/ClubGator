@@ -1,8 +1,54 @@
 import { Scene } from 'phaser';
 import { getLandmarks } from "../../services/landmarkService";
 import { campusLandmarks } from "../../data/landmarks";
-import { createPixelButton, playTransitionIn, playTransitionOut } from '../utils/pixelUi';
+import { createPixelButton, pinToScreen, playTransitionIn, playTransitionOut } from '../utils/pixelUi';
 import { createCoinHud } from '../utils/coinHud';
+
+// The campus is a side-scrolling world a few screens wide; the camera follows the gator.
+const WORLD_WIDTH = 2650;
+// How far the grass strip is lifted so the ground band takes up more of the screen.
+const GRASS_RAISE = 110;
+const GROUND_COLOR = 0x4cae3a;
+const GROUND_SPECK_COLOR = 0x7ec850;
+// Landmark dots (used only if a building PNG is missing) were laid out for a 1024-wide screen.
+const DOT_X_SCALE = 3;
+
+// Landmark art that stands on the grass instead of an orange dot, in rough campus order.
+// art = visible bounds inside the PNG (px), img = full PNG size; sized by width or height (game px).
+const BUILDINGS = {
+    'football-stadium': {
+        key: 'bld-stadium', x: 870, width: 260,
+        art: { x: 129, y: 305, w: 996, h: 722 }, img: { w: 1254, h: 1254 }
+    },
+    'sports-arena': {
+        key: 'bld-odome', x: 525, width: 290,
+        art: { x: 32, y: 128, w: 1710, h: 673 }, img: { w: 1774, h: 887 }
+    },
+    'lake-alice': {
+        key: 'bld-bathouse', x: 215, width: 190,
+        art: { x: 127, y: 162, w: 1097, h: 891 }, img: { w: 1360, h: 1157 }
+    },
+    'library-west': {
+        key: 'bld-libwest', x: 2362, width: 300,
+        art: { x: 0, y: 0, w: 1539, h: 665 }, img: { w: 1539, h: 665 }
+    },
+    'plaza-of-the-americas': {
+        key: 'bld-plaza', x: 2056, height: 270,
+        art: { x: 302, y: 39, w: 710, h: 1113 }, img: { w: 1312, h: 1199 }
+    },
+    'marston-library': {
+        key: 'bld-marston', x: 1600, width: 300,
+        art: { x: 42, y: 167, w: 1452, h: 720 }, img: { w: 1536, h: 1024 }
+    },
+    'student-union': {
+        key: 'bld-reitz', x: 1225, width: 310,
+        art: { x: 122, y: 123, w: 1540, h: 635 }, img: { w: 1774, h: 887 }
+    },
+    'century-tower': {
+        key: 'bld-tower', x: 1860, height: 200,
+        art: { x: 439, y: 136, w: 379, h: 993 }, img: { w: 1254, h: 1254 }
+    }
+};
 
 export class Game extends Scene
 {
@@ -15,20 +61,41 @@ export class Game extends Scene
     {
         const { width, height } = this.scale;
         this.cameras.main.setBackgroundColor(0x42d3f3);
+
+        // Each screen-wide segment is mirrored from its neighbor so the seams line up.
+        const segments = Math.ceil(WORLD_WIDTH / width);
+
         if (this.textures.exists('sky')) {
-            this.add.image(width / 2, height / 2, 'sky')
-                .setDisplaySize(width, height)
-                .setDepth(0);
+            for (let i = 0; i < segments; i++) {
+                this.add.image(width * i + width / 2, height / 2, 'sky')
+                    .setDisplaySize(width, height)
+                    .setFlipX(i % 2 === 1)
+                    .setDepth(0);
+            }
         }
 
         if (this.textures.exists('grass')) {
-            const grass = this.add.image(width / 2, height, 'grass')
-                .setOrigin(0.5, 1)
+            const bottomY = height - GRASS_RAISE;
+            let grassDisplayHeight = 0;
+            for (let i = 0; i < segments; i++) {
+                const grass = this.add.image(width * i + width / 2, bottomY, 'grass')
+                    .setOrigin(0.5, 1)
+                    .setFlipX(i % 2 === 1)
+                    .setDepth(1);
+                const grassScale = width / grass.width;
+                grass.setScale(grassScale);
+                grassDisplayHeight = grass.height * grassScale;
+            }
+            this.grassTopY = bottomY - grassDisplayHeight + (470 / 540) * grassDisplayHeight;
+
+            // ground fill under the raised strip, with a few specks to match the art
+            this.add.rectangle(WORLD_WIDTH / 2, bottomY + GRASS_RAISE / 2, WORLD_WIDTH, GRASS_RAISE, GROUND_COLOR)
                 .setDepth(1);
-            const grassScale = width / grass.width;
-            grass.setScale(grassScale);
-            const grassDisplayHeight = grass.height * grassScale;
-            this.grassTopY = height - grassDisplayHeight + (470 / 540) * grassDisplayHeight;
+            for (let i = 0; i < Math.round(WORLD_WIDTH / 20); i++) {
+                const sx = (i * 397 + 53) % WORLD_WIDTH;
+                const sy = bottomY + 8 + ((i * 131 + 17) % (GRASS_RAISE - 14));
+                this.add.rectangle(sx, sy, i % 3 === 0 ? 6 : 4, 2, GROUND_SPECK_COLOR).setDepth(1);
+            }
         }
     }
 
@@ -43,6 +110,9 @@ export class Game extends Scene
 
         this.createGator();
 
+        this.cameras.main.setBounds(0, 0, WORLD_WIDTH, this.scale.height);
+        this.cameras.main.startFollow(this.gator, true, 0.12, 0.12);
+
 const defaultInfoText = 'Click any UF landmark to explore campus in detail!';
         const infoText = this.add.text(512, 720, defaultInfoText, {
             fontFamily: 'Arial',
@@ -50,7 +120,7 @@ const defaultInfoText = 'Click any UF landmark to explore campus in detail!';
             color: '#cbd5e1',
             backgroundColor: '#0f172a',
             padding: { x: 12, y: 6 }
-        }).setOrigin(0.5).setDepth(10);
+        }).setOrigin(0.5).setDepth(10).setScrollFactor(0);
 
         const localCoordsById = Object.fromEntries(
             campusLandmarks.map((item) => [item.id, { x: item.x, y: item.y }])
@@ -59,7 +129,14 @@ const defaultInfoText = 'Click any UF landmark to explore campus in detail!';
         try {
             const landmarks = await getLandmarks();
             landmarks.forEach((place) => {
-                const pos = localCoordsById[place.id] || { x: place.x, y: place.y };
+                const building = BUILDINGS[place.id];
+                if (building && this.textures.exists(building.key)) {
+                    this.createBuilding(place, building, infoText, defaultInfoText);
+                    return;
+                }
+
+                const mapPos = localCoordsById[place.id] || { x: place.x, y: place.y };
+                const pos = { x: mapPos.x * DOT_X_SCALE, y: mapPos.y };
                 const marker = this.add.circle(pos.x, pos.y, 14, 0xf97316);
                 marker.setStrokeStyle(3, 0xffffff);
                 marker.setInteractive({ useHandCursor: true });
@@ -89,13 +166,7 @@ const defaultInfoText = 'Click any UF landmark to explore campus in detail!';
                 marker.on('pointerdown', () => {
                     infoText.setText(defaultInfoText);
                     infoText.setStyle({ color: '#cbd5e1' });
-                    playTransitionOut(this, () => {
-                        this.scene.start('LoadingScene', {
-                            targetScene: 'LocationScene',
-                            targetData: { landmarkId: place.id },
-                            subtitle: place.name
-                        });
-                    });
+                    this.openLandmark(place);
                 });
             });
         } catch (error) {
@@ -103,16 +174,74 @@ const defaultInfoText = 'Click any UF landmark to explore campus in detail!';
         }
     }
 
+    openLandmark (place)
+    {
+        playTransitionOut(this, () => {
+            this.scene.start('LoadingScene', {
+                targetScene: 'LocationScene',
+                targetData: { landmarkId: place.id },
+                subtitle: place.name
+            });
+        });
+    }
+
+    createBuilding (place, building, infoText, defaultInfoText)
+    {
+        const { art, img } = building;
+        const scale = building.width ? building.width / art.w : building.height / art.h;
+        const artW = art.w * scale;
+        const artH = art.h * scale;
+        const baseY = (this.grassTopY ?? 650) + 20;
+
+        const sprite = this.add.image(building.x, baseY, building.key)
+            .setOrigin((art.x + art.w / 2) / img.w, (art.y + art.h) / img.h)
+            .setScale(scale)
+            .setDepth(4);
+
+        const label = this.add.text(building.x, baseY - artH - 8, place.name, {
+            fontFamily: 'Arial',
+            fontSize: 12,
+            color: '#ffffff',
+            backgroundColor: '#000000aa',
+            padding: { x: 4, y: 2 }
+        }).setOrigin(0.5, 1).setDepth(5);
+
+        // invisible hotspot over the visible art only, so empty PNG padding isn't clickable
+        const hitbox = this.add.rectangle(building.x, baseY - artH / 2, artW, artH, 0xffffff, 0.001)
+            .setInteractive({ useHandCursor: true })
+            .setDepth(5);
+
+        hitbox.on('pointerover', () => {
+            sprite.setScale(scale * 1.04);
+            label.setColor('#fde047');
+            infoText.setText(`${place.name}: ${place.description}`);
+            infoText.setStyle({ color: '#fde047' });
+        });
+
+        hitbox.on('pointerout', () => {
+            sprite.setScale(scale);
+            label.setColor('#ffffff');
+            infoText.setText(defaultInfoText);
+            infoText.setStyle({ color: '#cbd5e1' });
+        });
+
+        hitbox.on('pointerdown', () => {
+            infoText.setText(defaultInfoText);
+            infoText.setStyle({ color: '#cbd5e1' });
+            this.openLandmark(place);
+        });
+    }
+
     createMapButton ()
     {
-        createPixelButton(this, 118, 40, 'CAMPUS MAP', {
+        pinToScreen(createPixelButton(this, 118, 40, 'CAMPUS MAP', {
             variant: 'blue',
             width: 186,
             height: 42,
             fontSize: 13,
             depth: 20,
             onClick: () => this.openCampusMap()
-        });
+        }));
     }
 
     openCampusMap ()
@@ -122,7 +251,7 @@ const defaultInfoText = 'Click any UF landmark to explore campus in detail!';
         }
 
         const { width, height } = this.scale;
-        this.mapPopup = this.add.container(0, 0).setDepth(100);
+        this.mapPopup = this.add.container(0, 0).setDepth(100).setScrollFactor(0);
 
         const backdrop = this.add.rectangle(width / 2, height / 2, width, height, 0x5cc2f2, 0.78)
             .setInteractive();
@@ -182,6 +311,7 @@ const defaultInfoText = 'Click any UF landmark to explore campus in detail!';
 
         this.mapEscapeHandler = () => this.closeCampusMap();
         this.input.keyboard.on('keydown-ESC', this.mapEscapeHandler);
+        pinToScreen(this.mapPopup);
     }
 
     closeCampusMap ()
@@ -224,8 +354,9 @@ const defaultInfoText = 'Click any UF landmark to explore campus in detail!';
             });
         }
 
-        const groundY = this.grassTopY ?? 650;
-        this.gator = this.add.sprite(512, groundY, 'gator-standing')
+        // walk on the grass in front of the buildings
+        this.walkY = (this.grassTopY ?? 650) + 55;
+        this.gator = this.add.sprite(WORLD_WIDTH / 2, this.walkY, 'gator-standing')
             .setOrigin(0.5, 1)
             .setScale(0.11)
             .setDepth(6);
@@ -272,12 +403,12 @@ const defaultInfoText = 'Click any UF landmark to explore campus in detail!';
         }
 
         if (dx !== 0) {
-            const speed = 180;
+            const speed = 260;
             this.gator.x += dx * speed * (delta / 1000);
-            this.gator.y = this.grassTopY ?? 650;
+            this.gator.y = this.walkY;
 
             const halfWidth = (this.gator.displayWidth / 2);
-            this.gator.x = Math.max(halfWidth, Math.min(this.scale.width - halfWidth, this.gator.x));
+            this.gator.x = Math.max(halfWidth, Math.min(WORLD_WIDTH - halfWidth, this.gator.x));
 
             if (dx < 0) {
                 this.gatorFacing = 'left';

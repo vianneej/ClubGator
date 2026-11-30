@@ -1,10 +1,11 @@
 import { getWallet, subscribeWallet } from '../../services/walletService';
+import { pinToScreen } from './pixelUi';
 
 const FONT = '"Press Start 2P", "Pixelify Sans", monospace';
 
 // Coin counter shown in the corner of a Phaser scene; stays in sync with the wallet.
 export function createCoinHud(scene, x, y, depth = 30) {
-    const container = scene.add.container(x, y).setDepth(depth);
+    const container = scene.add.container(x, y).setDepth(depth).setScrollFactor(0);
 
     const frame = scene.add.rectangle(0, 0, 160, 42, 0x091338, 0.88)
         .setStrokeStyle(3, 0xffd23f);
@@ -24,6 +25,7 @@ export function createCoinHud(scene, x, y, depth = 30) {
     }).setOrigin(0, 0.5);
 
     container.add([frame, icon, text]);
+    pinToScreen(container);
 
     const unsubscribe = subscribeWallet(({ coins }) => {
         if (!container.active) return;

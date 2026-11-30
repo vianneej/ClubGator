@@ -23,6 +23,14 @@ import BaseballCapImg from '../../assets/BaseballCap.png';
 import CrownImg from '../../assets/Crown.png';
 import MonocleImg from '../../assets/Monocle.png';
 import BowImg from '../../assets/Bow.png';
+import batHouseImg from '../../assets/BatHouse.png';
+import stadiumImg from '../../assets/BenGriffinStadium.png';
+import centuryTowerBuildingImg from '../../assets/CenturyTower.png';
+import oDomeImg from '../../assets/OconnelCenter.png';
+import libWestImg from '../../assets/LibWest.png';
+import marstonImg from '../../assets/Marston.png';
+import plazaImg from '../../assets/PlazaOfAmericas.png';
+import reitzImg from '../../assets/ReitzUnion.png';
 
 // Minigame art is optional: any PNG dropped in src/assets/minigame loads as "mg-<lowercase filename>".
 const minigameImages = import.meta.glob('../../assets/minigame/*.png', {
@@ -84,6 +92,16 @@ export class Preloader extends Scene
         this.load.image('Crown', CrownImg);
         this.load.image('Monocle', MonocleImg);
         this.load.image('Bow', BowImg);
+
+        // Campus map buildings that stand on the grass
+        this.load.image('bld-bathouse', batHouseImg);
+        this.load.image('bld-stadium', stadiumImg);
+        this.load.image('bld-tower', centuryTowerBuildingImg);
+        this.load.image('bld-odome', oDomeImg);
+        this.load.image('bld-libwest', libWestImg);
+        this.load.image('bld-marston', marstonImg);
+        this.load.image('bld-plaza', plazaImg);
+        this.load.image('bld-reitz', reitzImg);
 
         Object.entries(minigameImages).forEach(([path, url]) => {
             const name = path.split('/').pop().replace(/\.png$/i, '').toLowerCase();
