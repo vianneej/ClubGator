@@ -31,6 +31,7 @@ import libWestImg from '../../assets/LibWest.png';
 import marstonImg from '../../assets/Marston.png';
 import plazaImg from '../../assets/PlazaOfAmericas.png';
 import reitzImg from '../../assets/ReitzUnion.png';
+import campusMapImg from '../../assets/MAP.png';
 
 // Minigame art is optional: any PNG dropped in src/assets/minigame loads as "mg-<lowercase filename>".
 const minigameImages = import.meta.glob('../../assets/minigame/*.png', {
@@ -102,6 +103,8 @@ export class Preloader extends Scene
         this.load.image('bld-marston', marstonImg);
         this.load.image('bld-plaza', plazaImg);
         this.load.image('bld-reitz', reitzImg);
+
+        this.load.image('campus-map', campusMapImg);
 
         Object.entries(minigameImages).forEach(([path, url]) => {
             const name = path.split('/').pop().replace(/\.png$/i, '').toLowerCase();

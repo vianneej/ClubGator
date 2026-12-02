@@ -252,55 +252,58 @@ const defaultInfoText = 'Click any UF landmark to explore campus in detail!';
 
         const { width, height } = this.scale;
         this.mapPopup = this.add.container(0, 0).setDepth(100).setScrollFactor(0);
+        this.mapZoom = 1;
 
         const backdrop = this.add.rectangle(width / 2, height / 2, width, height, 0x5cc2f2, 0.78)
             .setInteractive();
-        const panel = this.add.rectangle(width / 2, height / 2, 820, 610, 0x5cc2f2)
+        const panel = this.add.rectangle(width / 2, height / 2, width - 20, height - 20, 0x5cc2f2)
             .setStrokeStyle(5, 0x0021A5);
-        const header = this.add.rectangle(width / 2, height / 2 - 265, 820, 80, 0x0021A5)
-            .setOrigin(0.5);
-        const title = this.add.text(width / 2 - 390, height / 2 - 265, 'Campus Map', {
-            fontFamily: 'Press Start 2P, monospace',
-            fontSize: 20,
-            color: '#ffffff',
-            fontStyle: 'bold'
-        }).setOrigin(0, 0.5);
 
-        this.mapPopup.add([backdrop, panel, header, title]);
+        this.mapPopup.add([backdrop, panel]);
 
+        // Add map image directly - full screen
         if (this.textures.exists('campus-map')) {
-            const mapImage = this.add.image(width / 2, height / 2 + 35, 'campus-map')
-                .setDisplaySize(760, 500)
-                .setOrigin(0.5);
-            this.mapPopup.add(mapImage);
+            this.mapImage = this.add.image(width / 2, height / 2, 'campus-map')
+                .setOrigin(0.5)
+                .setDisplaySize(width - 60, height - 80);
+            this.mapPopup.add(this.mapImage);
         } else {
-            const mapPlaceholder = this.add.rectangle(width / 2, height / 2 + 35, 760, 500, 0x5cc2f2)
-                .setStrokeStyle(4, 0xf97316)
-                .setFillStyle(0x5cc2f2);
-            const placeholderTitle = this.add.text(width / 2, height / 2 - 5,
-                'Campus Map', {
-                    fontFamily: 'Press Start 2P, monospace',
-                    fontSize: 22,
-                    color: '#ffbb00',
-                    fontStyle: 'bold'
-                }).setOrigin(0.5);
-            const placeholderText = this.add.text(width / 2, height / 2 + 38,
+            const mapPlaceholder = this.add.rectangle(width / 2, height / 2, width - 60, height - 80, 0x5cc2f2)
+                .setStrokeStyle(4, 0xf97316);
+            const placeholderText = this.add.text(width / 2, height / 2,
                 'Map image coming soon', {
                     fontFamily: 'Pixelify Sans, monospace',
                     fontSize: 20,
                     color: '#ffffff'
                 }).setOrigin(0.5);
-            this.mapPopup.add([mapPlaceholder, placeholderTitle, placeholderText]);
+            this.mapPopup.add([mapPlaceholder, placeholderText]);
         }
 
-        const closeButton = createPixelButton(this, width / 2 + 372, height / 2 - 265, 'X', {
+        // Zoom controls - bottom left
+        const zoomOutButton = createPixelButton(this, 60, height - 50, '−', {
+            variant: 'blue',
+            width: 42,
+            height: 42,
+            fontSize: 24,
+            onClick: () => this.zoomMapOut()
+        });
+        const zoomInButton = createPixelButton(this, 110, height - 50, '+', {
+            variant: 'blue',
+            width: 42,
+            height: 42,
+            fontSize: 24,
+            onClick: () => this.zoomMapIn()
+        });
+
+        // Close button - top right
+        const closeButton = createPixelButton(this, width - 50, 50, 'X', {
             variant: 'orange',
             width: 42,
             height: 42,
             fontSize: 16,
             onClick: () => this.closeCampusMap()
         });
-        this.mapPopup.add(closeButton);
+        this.mapPopup.add([zoomOutButton, zoomInButton, closeButton]);
 
         backdrop.on('pointerdown', (pointer, localX, localY, event) => {
             if (pointer && event) {
@@ -314,6 +317,34 @@ const defaultInfoText = 'Click any UF landmark to explore campus in detail!';
         pinToScreen(this.mapPopup);
     }
 
+    updateMapImageScale ()
+    {
+        if (!this.mapImage) return;
+        const { width, height } = this.scale;
+        const baseWidth = width - 60;
+        const baseHeight = height - 80;
+        const newWidth = baseWidth * this.mapZoom;
+        const newHeight = baseHeight * this.mapZoom;
+        this.mapImage.setDisplaySize(newWidth, newHeight);
+    }
+
+    zoomMapIn ()
+    {
+        if (this.mapZoom < 3) {
+            this.mapZoom += 0.2;
+            this.updateMapImageScale();
+        }
+    }
+
+    zoomMapOut ()
+    {
+        if (this.mapZoom > 0.5) {
+            this.mapZoom -= 0.2;
+            this.updateMapImageScale();
+        }
+    }
+
+
     closeCampusMap ()
     {
         if (!this.mapPopup) {
@@ -324,6 +355,9 @@ const defaultInfoText = 'Click any UF landmark to explore campus in detail!';
             this.input.keyboard.off('keydown-ESC', this.mapEscapeHandler);
             this.mapEscapeHandler = null;
         }
+        this.mapImageContainer = null;
+        this.mapImage = null;
+        this.mapZoom = 1;
         this.mapPopup.destroy(true);
         this.mapPopup = null;
     }
